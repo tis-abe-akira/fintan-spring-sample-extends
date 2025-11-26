@@ -69,6 +69,8 @@ public class WebSecurityConfig {
                         .requestMatchers("/actuator/health").permitAll()
                         // プロジェクト作成・更新・アップロードはプロジェクトマネージャーのみ
                         .requestMatchers("/api/projects/create/**", "/api/projects/*/edit", "/api/projects/upload/**").hasAuthority("PROJECT_MANAGER")
+                        // プロジェクトダウンロードは認証ユーザーのみ
+                        .requestMatchers("/api/projects/download/**").authenticated()
                         // 上記以外のAPIエンドポイントは認証が必要
                         .requestMatchers("/api/**").authenticated()
                         // その他のリクエストは認証が必要
