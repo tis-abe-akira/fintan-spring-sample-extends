@@ -4,6 +4,7 @@ import com.example.common.exception.DataNotFoundException;
 import com.example.common.exception.OptimisticLockException;
 import com.example.web.api.common.error.ApiError;
 import com.example.web.common.jwt.JwtAuthenticationException;
+import com.example.web.common.token.rest.TransactionTokenException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.dao.DuplicateKeyException;
@@ -89,6 +90,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Object> handleJwtAuthenticationException(JwtAuthenticationException exception, Locale locale) {
         ApiError apiError = new ApiError("FB1999903", exception.getMessage());
         return new ResponseEntity<>(apiError, new HttpHeaders(), HttpStatus.UNAUTHORIZED);
+    }
+
+    /**
+     * トランザクショントークンエラーのハンドリング
+     *
+     * @param exception トランザクショントークン例外
+     * @param locale ロケール
+     * @return 障害レスポンス
+     */
+    @ExceptionHandler(TransactionTokenException.class)
+    public ResponseEntity<Object> handleTransactionTokenException(TransactionTokenException exception, Locale locale) {
+        ApiError apiError = new ApiError("FB1999902", exception.getMessage());
+        return new ResponseEntity<>(apiError, new HttpHeaders(), HttpStatus.BAD_REQUEST);
     }
 
     /**
