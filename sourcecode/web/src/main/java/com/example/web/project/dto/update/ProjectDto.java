@@ -55,6 +55,9 @@ public class ProjectDto {
     /** 上位組織ID */
     private Integer divisionId;
 
+    /** 顧客名 */
+    private String clientName;
+
     /**
      * プロジェクトIDを取得する。
      *
@@ -308,8 +311,26 @@ public class ProjectDto {
     }
 
     /**
+     * 顧客名を取得する。
+     *
+     * @return 顧客名
+     */
+    public String getClientName() {
+        return clientName;
+    }
+
+    /**
+     * 顧客名を設定する。
+     *
+     * @param clientName 顧客名
+     */
+    public void setClientName(String clientName) {
+        this.clientName = clientName;
+    }
+
+    /**
      * Modelに変換する。
-     * 
+     *
      * @return 変換後のModel
      */
     public Project toProject() {

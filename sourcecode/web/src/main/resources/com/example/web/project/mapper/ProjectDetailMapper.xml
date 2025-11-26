@@ -18,7 +18,8 @@
             p.sales,
             p.version_no,
             o.organization_name,
-            u.organization_name division_name
+            u.organization_name division_name,
+            c.client_name
         from
             project p
         inner join
@@ -29,6 +30,10 @@
             organization u
         on
             o.upper_organization = u.organization_id
+        left join
+            client c
+        on
+            p.client_id = c.client_id
         where
             p.project_id = #{projectId}
     </select>

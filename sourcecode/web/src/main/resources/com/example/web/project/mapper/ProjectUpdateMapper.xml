@@ -17,13 +17,18 @@
             p.note,
             p.sales,
             p.version_no,
-            o.upper_organization division_id
+            o.upper_organization division_id,
+            c.client_name
         from
             project p
         inner join
             organization o
         on
             p.organization_id = o.organization_id
+        left join
+            client c
+        on
+            p.client_id = c.client_id
         where
             p.project_id = #{projectId}
     </select>

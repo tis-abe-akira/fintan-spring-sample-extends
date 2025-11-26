@@ -15,6 +15,9 @@ public class ProjectView extends Project {
     /** 上位組織名 */
     private String divisionName;
 
+    /** 顧客名 */
+    private String clientName;
+
     /**
      * 組織名を取得する。
      *
@@ -49,5 +52,23 @@ public class ProjectView extends Project {
      */
     public void setDivisionName(String divisionName) {
         this.divisionName = divisionName;
+    }
+
+    /**
+     * 顧客名を取得する。
+     *
+     * @return 顧客名
+     */
+    public String getClientName() {
+        return clientName;
+    }
+
+    /**
+     * 顧客名を設定する。
+     *
+     * @param clientName 顧客名
+     */
+    public void setClientName(String clientName) {
+        this.clientName = clientName;
     }
 }
