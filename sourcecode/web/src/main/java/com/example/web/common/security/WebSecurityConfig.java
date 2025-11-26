@@ -1,5 +1,6 @@
 package com.example.web.common.security;
 
+import com.example.web.common.jwt.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
@@ -9,16 +10,24 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
- * セキュリティに関する設定。
- * 
- * @author sample
+ * セキュリティに関する設定（REST API用）
  *
+ * @author sample
  */
 @Configuration
 public class WebSecurityConfig {
@@ -29,10 +38,12 @@ public class WebSecurityConfig {
     private AuthenticationEventPublisher eventPublisher;
     @Autowired
     private MessageSource messageSource;
+    @Autowired
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
 
     /**
-     * 認可の設定とログイン・ログアウトの設定を行う。
-     * 
+     * 認可の設定（REST API用）
+     *
      * @param http Spring Securityでセキュリティの設定を構築するためのクラス
      * @return セキュリティの設定がされた{@link SecurityFilterChain}
      * @throws Exception Spring Securityがスローする
@@ -40,45 +51,63 @@ public class WebSecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
+                // CSRF無効化（REST APIではステートレスのため不要）
+                .csrf(AbstractHttpConfigurer::disable)
+
+                // CORS有効化
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+
                 // 認可の設定
                 .authorizeHttpRequests(c -> c
-                        // ログイン画面は誰でも見られる
-                        .requestMatchers("/login").permitAll()
+                        // 認証エンドポイントは誰でもアクセス可能
+                        .requestMatchers("/api/auth/**").permitAll()
+                        // Swagger UI とAPI Docsは誰でもアクセス可能（開発用）
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/api-docs/**", "/v3/api-docs/**").permitAll()
                         // エラー画面は誰でも見られる
                         .requestMatchers("/error").permitAll()
-                        // CSSとJSは誰でも参照できる
-                        .requestMatchers("/css/**", "/js/**").permitAll()
                         // ヘルスチェックのエンドポイントは認証しない
                         .requestMatchers("/actuator/health").permitAll()
-                        // プロジェクト登録画面とプロジェクト更新画面、プロジェクトアップロード画面はプロマネしか見られない
-                        .requestMatchers("/project/create/**", "/project/update/**", "/project/upload/**").hasAuthority("PROJECT_MANAGER")
-                        // 上記以外の画面は認証が必要
+                        // プロジェクト作成・更新・アップロードはプロジェクトマネージャーのみ
+                        .requestMatchers("/api/projects/create/**", "/api/projects/*/edit", "/api/projects/upload/**").hasAuthority("PROJECT_MANAGER")
+                        // 上記以外のAPIエンドポイントは認証が必要
+                        .requestMatchers("/api/**").authenticated()
+                        // その他のリクエストは認証が必要
                         .anyRequest().authenticated())
 
-                // ログインの設定
-                .formLogin(c -> c
-                        // ログイン認証を行うパスを設定する
-                        .loginPage("/login")
-                        // ユーザー名のパラメーター名を設定する
-                        .usernameParameter("loginId")
-                        // パスワードのパラメーター名を設定する
-                        .passwordParameter("userPassword")
-                        // ログイン後は必ずトップページへ遷移する
-                        .defaultSuccessUrl("/", true))
+                // セッション管理（ステートレス）
+                .sessionManagement(session -> session
+                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 
-                // ログアウトの設定
-                .logout(c -> c
-                        // ログアウトを行うパスを設定する
-                        .logoutUrl("/logout"))
+                // JWT認証フィルターを追加
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
 
                 .authenticationManager(authenticationManager())
 
                 .headers(c -> c
                         // Referrer-Policyレスポンスヘッダの設定
-                        // https://developer.mozilla.org/ja/docs/Web/HTTP/Headers/Referrer-Policy
                         .referrerPolicy(policy -> policy
                                 .policy(ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)))
                 .build();
+    }
+
+    /**
+     * CORS設定
+     *
+     * @return CORS設定ソース
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        // Next.js開発サーバーからのリクエストを許可
+        configuration.setAllowedOrigins(List.of("http://localhost:3000"));
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        configuration.setExposedHeaders(List.of("X-Transaction-Token"));
+        configuration.setAllowCredentials(true);
+
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", configuration);
+        return source;
     }
 
     /**
