@@ -49,33 +49,9 @@ export interface ProjectSearchResponse {
   totalPages: number;
 }
 
-export interface ProjectCreateRequest {
-  projectName: string;
-  projectType: string;
-  projectClass: string;
-  projectStartDate: string;
-  projectEndDate: string;
-  organizationId: number;
-  clientId: number;
-  projectManager: string;
-  projectLeader: string;
-  note?: string;
-  sales?: number;
-}
-
-export interface ProjectUpdateRequest extends ProjectCreateRequest {
-  projectId: number;
-  versionNo: number;
-}
-
-export interface ProjectCreateBeginResponse {
-  transactionToken: string;
-}
-
-export interface ProjectUpdateEditResponse {
-  transactionToken: string;
-  project: Project;
-}
+// Note: ProjectCreateRequest, ProjectUpdateRequest,
+// ProjectCreateBeginResponse, and ProjectUpdateEditResponse
+// are now defined in projectCreate.ts and projectUpdate.ts respectively
 
 export interface Client {
   clientId: number;
