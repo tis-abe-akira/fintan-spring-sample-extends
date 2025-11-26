@@ -39,6 +39,7 @@ public class ProjectCreateRequest {
     private LocalDate projectEndDate;
 
     /** 顧客ID */
+    @Required
     @Domain("clientId")
     private Integer clientId;
 
@@ -48,6 +49,7 @@ public class ProjectCreateRequest {
     private String projectManager;
 
     /** プロジェクトリーダー */
+    @Required
     @Domain("userName")
     private String projectLeader;
 
