@@ -33,6 +33,6 @@ build/
 .vscode/
 
 ### MyBatis Generator ###
-src/main/java/com/example/common/generated/
-src/main/resources/com/example/common/generated/
+# src/main/java/com/example/common/generated/
+# src/main/resources/com/example/common/generated/
 

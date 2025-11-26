@@ -10,6 +10,8 @@ Spring Boot Maven Pluginを使用して起動します。
 
 ```bash
 mvn spring-boot:run
+
+mvn spring-boot:run -Dspring-boot.run.jvmArguments="-Duser.language=ja -Duser.country=JP" -Dspring-boot.run.arguments="--spring.web.locale=ja"
 ```
 
 次のURLで起動します。
