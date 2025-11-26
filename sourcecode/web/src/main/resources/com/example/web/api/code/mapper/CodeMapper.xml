@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.web.api.code.mapper.CodeMapper">
+
+    <select id="selectCodesByCodeIds" resultType="com.example.web.api.code.mapper.CodeMapper$CodeValue">
+        select
+            cn.code_id as codeId,
+            cn.code_value as value,
+            cn.code_name as label,
+            cn.sort_order as sortOrder
+        from
+            code_name cn
+        inner join
+            code_pattern cp
+        on
+            cn.code_id = cp.code_id
+            and cn.code_value = cp.code_value
+            and cn.lang = cp.lang
+        where
+            cn.code_id in
+            <foreach item="codeId" collection="codeIds" open="(" separator="," close=")">
+                #{codeId}
+            </foreach>
+            and cn.lang = 'ja'
+            and cp.pattern01 = '1'
+        order by
+            cn.code_id,
+            cn.sort_order
+    </select>
+
+    <select id="selectAllOrganizations" resultType="Organization">
+        select
+            organization_id,
+            organization_name,
+            upper_organization
+        from
+            organization
+        order by
+            organization_id
+    </select>
+
+</mapper>
