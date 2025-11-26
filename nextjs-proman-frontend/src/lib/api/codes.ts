@@ -3,18 +3,18 @@
  */
 
 import { apiClient } from './client';
-import type { CodeListResponse, OrganizationListResponse } from '../types';
+import type { CodeValue, CodeListResponse, OrganizationListResponse } from '../types';
 
 /**
  * コード一覧取得
  */
-export async function getCodes(codeIds: string[]): Promise<CodeListResponse> {
+export async function getCodes(codeIds: string[]): Promise<Record<string, CodeValue[]>> {
   const response = await apiClient.get<CodeListResponse>('/api/codes', {
     params: {
       codeIds: codeIds.join(','),
     },
   });
-  return response.data;
+  return response.data.codes;
 }
 
 /**

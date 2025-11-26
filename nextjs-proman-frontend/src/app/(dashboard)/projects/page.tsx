@@ -80,17 +80,18 @@ export default function ProjectsPage() {
     setIsSearching(true);
 
     // ページ指定がない場合は0（検索ボタン押下時）
-    const targetPage = page !== undefined ? page : 0;
+    // React Hook FormのhandleSubmitは第2引数にeventオブジェクトを渡すので、数値チェックが必要
+    const targetPage = (typeof page === 'number') ? page : 0;
 
     try {
       const response = await searchProjects({
         projectName: data.projectName || undefined,
         projectTypes: data.projectTypes && data.projectTypes.length > 0 ? data.projectTypes : undefined,
         projectClasses: data.projectClasses && data.projectClasses.length > 0 ? data.projectClasses : undefined,
-        divisionId: data.divisionId ? Number(data.divisionId) : undefined,
-        organizationId: data.organizationId ? Number(data.organizationId) : undefined,
-        salesFrom: data.salesFrom ? Number(data.salesFrom) : undefined,
-        salesTo: data.salesTo ? Number(data.salesTo) : undefined,
+        divisionId: (data.divisionId && data.divisionId !== '') ? Number(data.divisionId) : undefined,
+        organizationId: (data.organizationId && data.organizationId !== '') ? Number(data.organizationId) : undefined,
+        salesFrom: (data.salesFrom && data.salesFrom !== '') ? Number(data.salesFrom) : undefined,
+        salesTo: (data.salesTo && data.salesTo !== '') ? Number(data.salesTo) : undefined,
         projectStartDateFrom: data.projectStartDateFrom || undefined,
         projectStartDateTo: data.projectStartDateTo || undefined,
         projectEndDateFrom: data.projectEndDateFrom || undefined,

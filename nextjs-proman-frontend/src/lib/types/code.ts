@@ -9,7 +9,9 @@ export interface CodeValue {
 }
 
 export interface CodeListResponse {
-  [codeId: string]: CodeValue[];
+  codes: {
+    [codeId: string]: CodeValue[];
+  };
 }
 
 export interface Organization {
