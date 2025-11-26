@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.web.api.client.mapper.ClientMapper">
+
+  <select id="selectClients" resultType="com.example.common.generated.model.Client">
+    select
+      client_id,
+      client_name,
+      industry_code,
+      version_no
+    from
+      client
+    where
+      1 = 1
+      <if test="clientName != null and clientName != ''">
+        and client_name like '%' || #{clientName} || '%'
+      </if>
+      <if test="industryCode != null and industryCode != ''">
+        and industry_code = #{industryCode}
+      </if>
+    order by
+      client_id
+  </select>
+
+</mapper>

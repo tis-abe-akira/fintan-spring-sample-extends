@@ -127,7 +127,7 @@ function decodeJWT(token: string): User | null {
       userId: payload.userId || 0,
       loginId: payload.sub || '',
       userName: payload.userName || '',
-      roles: payload.roles || [],
+      roles: payload.authorities || [],
     };
   } catch (error) {
     console.error('JWT decode error:', error);

@@ -16,7 +16,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { href: '/projects', label: 'プロジェクト検索' },
-  { href: '/projects/new', label: 'プロジェクト作成', requiredRole: 'PROJECT_MANAGER' },
+  { href: '/projects/create', label: 'プロジェクト登録', requiredRole: 'PROJECT_MANAGER' },
   { href: '/projects/upload', label: 'プロジェクトアップロード', requiredRole: 'PROJECT_MANAGER' },
   { href: '/projects/download', label: 'プロジェクトダウンロード' },
 ];
