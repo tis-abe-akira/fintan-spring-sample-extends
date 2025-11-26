@@ -7,14 +7,19 @@
 ドメインバリデーションやコード管理、業務日付管理を行うため一部で[Nablarch](https://nablarch.github.io/docs/5u21/doc/)のライブラリを組み込んで使用しています。
 これらの機能はゼロから作るのではなく、Nablarchが提供している高品質な成果物を再利用することにしました。
 
+**拡張内容**: Spring BootのREST APIとNext.js 15によるSPAフロントエンドを実装しています。
+JWT認証とトランザクショントークンによるCSRF対策を含みます。
+
+詳細な技術スタックや実装内容は [CLAUDE.md](./CLAUDE.md) を参照してください。
+
 ## 構成
 
-以下のMavenプロジェクトから構成されています。
+### バックエンド（Mavenプロジェクト）
 
 - `parent`
 - `common`
-- `web`
-- `api`
+- `web` (REST API、ポート:8081)
+- `api` (ポート:8090)
 - `batch`
 
 `parent`は他のすべてのMavenプロジェクトの親となっています。
@@ -24,8 +29,12 @@
 
 ![](./relationship.drawio.svg)
 
-また、`web`は一部の機能で`api`のエンドポイントを参照しているものがあります。
-`web`を動作させる際は`api`も起動しておいてください。
+### フロントエンド
+
+- `nextjs-proman-frontend` (Next.js 15、ポート:3000)
+
+フロントエンド（Next.js）はバックエンド（`web`）のREST APIを使用します。
+動作させる際は`web`を起動しておいてください。
 
 ## 開発の準備
 
@@ -40,13 +49,33 @@ docker compose up -d
 
 更に[commonのREADME](./common/README.md)に従って、DBのセットアップとModelの自動生成を行って、commonをローカルのMavenリポジトリへインストールします。
 
-## Web、API、バッチの起動方法
+フロントエンドは以下でセットアップします。
+
+```bash
+cd nextjs-proman-frontend
+npm install
+```
+
+## アプリケーションの起動方法
+
+### バックエンド
 
 各Mavenプロジェクトの`README.md`を参照してください。
 
-- [Web](./web/README.md)
+- [Web (REST API)](./web/README.md)
 - [API](./api/README.md)
 - [バッチ](./batch/README.md)
+
+### フロントエンド
+
+```bash
+cd nextjs-proman-frontend
+npm run dev
+```
+
+ブラウザで http://localhost:3000 にアクセスしてください。
+
+起動方法の詳細は [CLAUDE.md](./CLAUDE.md) を参照してください。
 
 ## 参考情報
 
