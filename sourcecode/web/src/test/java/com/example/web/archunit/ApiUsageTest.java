@@ -28,7 +28,6 @@ import org.springframework.core.task.TaskExecutor;
 
 import com.example.web.common.errorhandling.ErrorViewResolverImpl;
 import com.example.web.common.errorhandling.ExceptionHandlingInterceptor;
-import com.example.web.common.mvc.CsvFileDownloadView;
 import com.example.web.common.upload.UploadSupport;
 
 /**
@@ -68,7 +67,7 @@ public class ApiUsageTest {
     @Test
     void testNoServletAPI() {
         noClasses()
-                .that(notType(ErrorViewResolverImpl.class, CsvFileDownloadView.class, UploadSupport.class))
+                .that(notType(ErrorViewResolverImpl.class, UploadSupport.class))
                 .should().accessClassesThat().resideInAnyPackage("jakarta.servlet..")
                 .because("Servlet APIではなくSpring Web MVCのAPIを使用してください。")
                 .check(appJavaClasses);
