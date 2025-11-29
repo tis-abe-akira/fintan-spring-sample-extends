@@ -635,7 +635,7 @@ if __name__ == "__main__":
 ```yaml
 ---
 name: service-skill
-description: Serviceクラスを生成する。シンプルCRUDの場合はテンプレートで生成し、複雑なビジネスロジックが必要な場合はLLMを使用してロジックを実装する。TODOマーカー箇所にLLM生成コードを注入する。
+description: Serviceクラスを生成する。シンプルCRUDの場合はテンプレートで生成し、複雑なビジネスロジックが必要な場合はLLMに完全なServiceクラスを直接生成させる。
 allowed-tools: Read, Write, Bash
 ---
 
@@ -646,14 +646,15 @@ allowed-tools: Read, Write, Bash
 1. 仕様書YAMLを読み込む
 2. business_logic.typeを判定
    - simple_crud: テンプレートのみで生成
-   - complex: テンプレート + LLM補完
-3. テンプレート変数マップを作成
-4. Pythonスクリプトでプレースホルダー置換
-5. business_logic.type == 'complex' の場合:
+   - complex: LLMに完全なServiceクラスを生成させる
+3. simple_crudの場合:
+   - テンプレート変数マップを作成
+   - Pythonスクリプトでプレースホルダー置換
+4. complexの場合:
    - groundTruth/web/の類似Serviceを参照
-   - Claude APIでビジネスロジック生成
-   - TODOマーカー箇所にロジックを注入
-6. 生成されたServiceをファイルに書き込む
+   - Claude APIに完全なServiceクラスを生成依頼
+   - 生成されたコードをそのまま出力
+5. 生成されたServiceをファイルに書き込む
 
 ## Template Variables
 
@@ -785,108 +786,54 @@ public class {{ENTITY_NAME}}{{OPERATION}}Service {
 }
 ```
 
-### 6.4 LLMロジック注入スクリプト
+### 6.4 SkillによるJava実装生成
 
-**ファイル**: `.claude/skills/service-skill/scripts/inject_llm_logic.py`
+**設計方針**: SkillがテンプレートとComplexService.java.template`を読み取り、仕様書を読み取り、直接LLM（Claude Code自身）を呼び出してJava実装を生成する。**Pythonスクリプトは使用しない**。
 
-```python
-import anthropic
-import os
+**代替案の検討と却下**: 「Pythonスクリプトを介してLLM API呼び出し」も検討したが、Claude Code Skillsの機能を活かし、Skillが直接LLM（自分自身）を呼び出す方がシンプルで保守性が高いため採用した。
 
-def read_ground_truth_service(entity_name):
-    """groundTruth/web/から類似Serviceを読み込む"""
-    # 類似するServiceファイルを検索
-    ground_truth_path = f"groundTruth/web/src/main/java/com/example/web/project/service/ProjectCreateService.java"
+**Service Skill の実行フロー**:
 
-    try:
-        with open(ground_truth_path, 'r', encoding='utf-8') as f:
-            return f.read()
-    except FileNotFoundError:
-        return "参照ファイルが見つかりません"
+1. **仕様書YAML読み込み** (Read tool)
+   - `docs/specs/project-create.yaml`
 
-def generate_llm_logic(spec, ground_truth_code):
-    """Claude APIでビジネスロジックを生成"""
-    business_logic = spec.get('business_logic', {})
-    custom_logic = business_logic.get('custom_logic', {})
+2. **business_logic.type判定**
+   - `simple_crud`: 6.2のテンプレート処理へ
+   - `complex`: 以下のLLM生成へ
 
-    prompt = f"""
-あなたはSpring Boot + Nablarch REST APIアプリケーションのService層を実装するエキスパートです。
+3. **テンプレート読み込み** (Read tool)
+   - `.claude/skills/service-skill/templates/ComplexService.java.template`
 
-## 仕様
-{custom_logic.get('description', '')}
+4. **groundTruth参照** (Read tool)
+   - `groundTruth/web/src/main/java/com/example/web/project/service/ProjectCreateService.java`
 
-## デザインパターン
-{custom_logic.get('pattern', 'なし')}
+5. **LLMにJava実装生成を依頼**
+   - Skillが以下のプロンプトを構築し、LLM（Claude Code自身）に送信:
 
-## エンティティ
-{spec['usecase']['entity']}
+```
+以下のテンプレートと仕様書に基づいて、完全なServiceクラスのJava実装を生成してください。
+
+## テンプレート
+{ComplexService.java.templateの内容}
+
+## 仕様書
+{project-create.yamlの内容}
 
 ## groundTruth参照
-以下のファイルを参考に、コーディングスタイル、エラーハンドリング、命名規則を踏襲してください：
+{ProjectCreateService.javaの内容}
 
-```java
-{ground_truth_code}
+## 指示
+- テンプレートの{{PLACEHOLDER}}を仕様書の値で置換
+- LLM_INJECTION_POINT_START〜ENDの間に、ビジネスロジックのJava実装を挿入
+- groundTruthのコーディングスタイルを厳密に踏襲
+- 完全なServiceクラスのJavaコードを出力
 ```
 
-## 出力形式
-Javaメソッドの本体のみを出力してください。クラス定義やメソッドシグネチャは不要です。
-コメント「// ビジネスロジック実装」から始まるコードブロックを出力してください。
+6. **LLM生成結果を取得**
+   - 完全なServiceクラスのJavaコード
 
-## 制約
-- 例外処理を含める
-- 必要に応じてMapperを呼び出す
-- ログ出力は不要
-"""
-
-    client = anthropic.Anthropic(api_key=os.environ.get("ANTHROPIC_API_KEY"))
-
-    response = client.messages.create(
-        model="claude-sonnet-4-5-20250929",
-        max_tokens=4096,
-        temperature=0.0,  # 決定論的生成
-        messages=[
-            {"role": "user", "content": prompt}
-        ]
-    )
-
-    return response.content[0].text
-
-def inject_logic_into_service(service_code, llm_logic):
-    """ServiceコードのTODOマーカー箇所にLLMロジックを注入"""
-    # LLM_INJECTION_POINT_START〜ENDの間を置換
-    import re
-
-    pattern = r'// LLM_INJECTION_POINT_START.*?// LLM_INJECTION_POINT_END'
-    replacement = f"// LLM_INJECTION_POINT_START\n{llm_logic}\n        // LLM_INJECTION_POINT_END"
-
-    result = re.sub(pattern, replacement, service_code, flags=re.DOTALL)
-    return result
-
-def generate_service_with_llm(spec_path, template_path, output_path):
-    """LLM補完を使ってServiceを生成"""
-    import yaml
-
-    with open(spec_path, 'r', encoding='utf-8') as f:
-        spec = yaml.safe_load(f)
-
-    # groundTruth参照コード取得
-    ground_truth_code = read_ground_truth_service(spec['usecase']['entity'])
-
-    # LLMでビジネスロジック生成
-    llm_logic = generate_llm_logic(spec, ground_truth_code)
-
-    # テンプレート処理（generate_service.pyと同様）
-    # ...（省略）
-
-    # LLMロジック注入
-    final_code = inject_logic_into_service(service_code, llm_logic)
-
-    # ファイル出力
-    with open(output_path, 'w', encoding='utf-8') as f:
-        f.write(final_code)
-
-    print(f"Generated with LLM logic: {output_path}")
-```
+7. **ファイル書き込み** (Write tool)
+   - `{module}/src/main/java/.../service/ProjectCreateService.java`
 
 ---
 
