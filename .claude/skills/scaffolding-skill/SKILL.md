@@ -1,12 +1,12 @@
 ---
 name: scaffolding-skill
-description: Spring Boot REST APIプロジェクトの骨格を生成する。groundTruth/parent/とgroundTruth/common/を相対パスで参照する形でpom.xmlを生成し、application.propertiesとディレクトリ構造を作成する。
+description: Spring Boot REST APIプロジェクトの骨格を生成する。groundTruth/parent/とgroundTruth/common/を相対パスで参照する形でpom.xmlを生成し、App.java、SecurityConfig.java、application.propertiesとディレクトリ構造を作成する。
 allowed-tools: Read, Write, Bash
 ---
 
 # Scaffolding Skill
 
-このスキルは、Spring Boot REST APIプロジェクトの初期骨格（pom.xml、application.properties、ディレクトリ構造）を生成します。
+このスキルは、Spring Boot REST APIプロジェクトの初期骨格（pom.xml、App.java、SecurityConfig.java、application.properties、ディレクトリ構造）を生成します。
 
 ## 重要な設計決定
 
@@ -77,9 +77,24 @@ allowed-tools: Read, Write, Bash
 
 ### Step 3: application.properties 生成
 
-`groundTruth/web/src/main/resources/application.properties` をそのまま `sourcecode/web/src/main/resources/application.properties` にコピーします。
+`groundTruth/web/src/main/resources/application.properties` をベースに、**Spring Security設定を追加**して `sourcecode/web/src/main/resources/application.properties` に生成します。
 
-**プレースホルダー置換は行いません**（Phase 1のシンプル実装のため）。
+**追加する設定**:
+
+groundTruthのapplication.propertiesをコピーした後、以下のセクションを追加します：
+
+```properties
+#### Spring Security設定（開発用） ####
+spring.security.user.name=admin
+spring.security.user.password=password
+```
+
+**挿入位置**: `#### ロケール設定 ####` セクションの後、`#### JDBC接続情報 ####` セクションの前
+
+**理由**:
+- Spring Securityがデフォルトで有効になっているため、固定クレデンシャルがないと毎回自動生成パスワードが変わる
+- 開発時の動作確認（Swagger UI、curl等）を容易にするため
+- Phase 1のシンプルな実装として固定クレデンシャルで十分
 
 ### Step 4: ディレクトリ構造作成
 
@@ -87,12 +102,126 @@ allowed-tools: Read, Write, Bash
 
 ```bash
 mkdir -p sourcecode/web/src/main/java/com/example/web/api
-mkdir -p sourcecode/web/src/main/java/com/example/web/common
+mkdir -p sourcecode/web/src/main/java/com/example/web/common/config
 mkdir -p sourcecode/web/src/main/resources
 mkdir -p sourcecode/web/src/test/java/com/example/web
 ```
 
-### Step 5: 検証
+### Step 5: App.java 生成
+
+Spring Bootのメインクラス `App.java` を生成します。
+
+**ファイルパス**: `sourcecode/web/src/main/java/com/example/web/App.java`
+
+**内容**:
+
+```java
+package com.example.web;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+/**
+ * メインクラス。
+ *
+ * @author sample
+ *
+ */
+@SpringBootApplication
+public class App {
+
+    /**
+     * メインメソッド。
+     *
+     * @param args 起動引数
+     */
+    public static void main(String[] args) {
+        SpringApplication.run(App.class, args);
+    }
+}
+```
+
+**実装のポイント**：
+- `@SpringBootApplication` アノテーションを付与
+- パッケージは `com.example.web`（固定）
+- シンプルな実装（MyBatis, Common等の設定は含めない）
+- Phase 1では最小限の実装
+
+### Step 6: SecurityConfig.java 生成
+
+Spring Securityの設定クラス `SecurityConfig.java` を生成します。
+
+**ファイルパス**: `sourcecode/web/src/main/java/com/example/web/common/config/SecurityConfig.java`
+
+**内容**:
+
+```java
+package com.example.web.common.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.web.SecurityFilterChain;
+
+/**
+ * Spring Security設定（開発用）
+ */
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf.disable()) // CSRF無効化（開発用）
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll() // Swagger
+                .anyRequest().authenticated()
+            )
+            .httpBasic(Customizer.withDefaults()); // Basic認証有効化
+
+        return http.build();
+    }
+
+    @Bean
+    public UserDetailsService userDetailsService() {
+        UserDetails user = User.builder()
+            .username("admin")
+            .password(passwordEncoder().encode("password"))
+            .roles("USER")
+            .build();
+
+        return new InMemoryUserDetailsManager(user);
+    }
+
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}
+```
+
+**実装のポイント**：
+- `@Configuration` と `@EnableWebSecurity` アノテーションを付与
+- CSRF保護を無効化（開発用、REST APIのため）
+- Basic認証を有効化（`admin` / `password`）
+- Swagger UIを認証なしでアクセス可能に
+- パスワードはBCryptでエンコード
+
+**理由**:
+- Spring Boot 3.x では、application.propertiesだけでは認証設定が不十分
+- POSTリクエストでCSRF保護が有効だと403エラーが発生する
+- 開発時の動作確認を容易にするため
+
+### Step 7: 検証
 
 生成したファイルが正しくコンパイルできることを確認します：
 
@@ -120,14 +249,28 @@ mvn compile
 - **build**: groundTruth/web/pom.xml と同じ内容をコピー
 
 ### application.properties
-- groundTruth/web/src/main/resources/application.properties を**そのままコピー**
+- groundTruth/web/src/main/resources/application.properties をベースにコピー
+- **Spring Security設定を追加**（`spring.security.user.name=admin`, `spring.security.user.password=password`）
+- 挿入位置: ロケール設定の後、JDBC接続情報の前
 - プレースホルダー置換なし（Phase 1）
 - 将来的に Phase 2 でプレースホルダー化を検討
 
 ### ディレクトリ構造
 - `src/main/java/com/example/web/api/` - Controller層（空）
-- `src/main/java/com/example/web/common/` - 共通機能（空）
+- `src/main/java/com/example/web/common/config/` - 設定クラス（SecurityConfig.java含む）
 - `src/test/java/com/example/web/` - テストコード（空）
+
+### App.java
+- パッケージ: `com.example.web`
+- `@SpringBootApplication` アノテーション付き
+- シンプルな実装（Phase 1）
+
+### SecurityConfig.java
+- パッケージ: `com.example.web.common.config`
+- `@Configuration` と `@EnableWebSecurity` アノテーション付き
+- CSRF無効化（開発用）
+- Basic認証（`admin` / `password`）
+- Swagger UI認証免除
 
 ## エラーハンドリング
 
@@ -158,9 +301,9 @@ mvn compile
 - テンプレート不使用
 - groundTruth/web/pom.xml の内容をほぼそのままコピー
 - `<relativePath>` だけを修正
-- application.properties はそのままコピー
+- application.properties はほぼそのままコピー + Spring Security設定を追加
 
-**理由**: テンプレート化すべき箇所が少ない（親POMのrelativePathのみ）
+**理由**: テンプレート化すべき箇所が少ない（親POMのrelativePath、Spring Security設定のみ）
 
 ### Phase 2（将来）
 - pom.xml.template 作成
@@ -172,5 +315,10 @@ mvn compile
 - [ ] `sourcecode/web/pom.xml` が生成される
 - [ ] pom.xml に `<relativePath>../../groundTruth/parent/pom.xml</relativePath>` が含まれる
 - [ ] `sourcecode/web/src/main/resources/application.properties` が生成される
+  - [ ] Spring Security設定（`spring.security.user.name`, `spring.security.user.password`）が含まれる
+- [ ] `sourcecode/web/src/main/java/com/example/web/App.java` が生成される
+- [ ] `sourcecode/web/src/main/java/com/example/web/common/config/SecurityConfig.java` が生成される
 - [ ] ディレクトリ構造が作成される
 - [ ] `mvn compile` が成功する（BUILD SUCCESS）
+- [ ] `mvn spring-boot:run` が成功する（App.javaがMainクラスとして認識される）
+- [ ] `curl -u admin:password http://localhost:8081/api/xxx` で認証が通る
