@@ -139,7 +139,7 @@
 				<artifactId>jacoco-maven-plugin</artifactId>
 				<configuration>
 					<excludes>
-						<exclude>com/example/web/App.class</exclude>
+						<exclude>com/example/ai_agent/rest_api/App.class</exclude>
 					</excludes>
 				</configuration>
 			</plugin>

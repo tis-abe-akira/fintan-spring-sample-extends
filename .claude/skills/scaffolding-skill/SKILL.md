@@ -1,324 +1,168 @@
 ---
 name: scaffolding-skill
-description: Spring Boot REST APIプロジェクトの骨格を生成する。groundTruth/parent/とgroundTruth/common/を相対パスで参照する形でpom.xmlを生成し、App.java、SecurityConfig.java、application.propertiesとディレクトリ構造を作成する。
-allowed-tools: Read, Write, Bash
+description: Spring Boot REST APIプロジェクトの骨格を生成する。Pythonスクリプトとテンプレートを使用し、パッケージ名をカスタマイズ可能。
+allowed-tools: Bash, Read
 ---
 
-# Scaffolding Skill
+# Scaffolding Skill (Phase 2)
 
-このスキルは、Spring Boot REST APIプロジェクトの初期骨格（pom.xml、App.java、SecurityConfig.java、application.properties、ディレクトリ構造）を生成します。
+このスキルは、Spring Boot REST APIプロジェクトの初期骨格を生成します。
 
-## 重要な設計決定
+## 特徴
 
-- **`sourcecode/parent/` と `sourcecode/common/` は作らない**
-- **`groundTruth/parent/` と `groundTruth/common/` を相対パスで参照する**
-- `sourcecode/web/` のみを生成する
+- ✅ **テンプレートベース**: `.claude/skills/scaffolding-skill/templates/` に分離
+- ✅ **Pythonスクリプト**: `.claude/skills/scaffolding-skill/scripts/generate.py` で生成ロジックを管理
+- ✅ **パッケージ名カスタマイズ可能**: `com.example.web` や `com.example.ai_agent.rest_api` など
+- ✅ **保守性向上**: テンプレートとロジックが分離され、コンテキスト消費を削減
 
 ## 実行手順
 
-### Step 1: groundTruthファイル読み取り
+### 必要な準備
 
-以下のファイルを読み取ります：
-
-1. `groundTruth/parent/pom.xml` - 親POM情報を取得
-2. `groundTruth/web/pom.xml` - Web module構成を取得
-3. `groundTruth/web/src/main/resources/application.properties` - 設定情報を取得
-
-### Step 2: sourcecode/web/pom.xml 生成
-
-`groundTruth/web/pom.xml` をベースに、以下の変更を加えて `sourcecode/web/pom.xml` を生成します：
-
-**重要な変更点**：
-- `<parent>` セクションの `<relativePath>` を `../../groundTruth/parent/pom.xml` に変更
-- その他の内容（dependencies、build等）は `groundTruth/web/pom.xml` と同じ
-
-**生成するpom.xmlの構造**：
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
-         https://maven.apache.org/xsd/maven-4.0.0.xsd">
-    <modelVersion>4.0.0</modelVersion>
-
-    <!-- 重要: 相対パスで親POMを参照 -->
-    <parent>
-        <groupId>com.example</groupId>
-        <artifactId>sample-project-parent</artifactId>
-        <version>2.0.0</version>
-        <relativePath>../../groundTruth/parent/pom.xml</relativePath>
-    </parent>
-
-    <artifactId>sample-project-web</artifactId>
-    <name>sample-project-web</name>
-    <description>Sample Spring Boot Web Application</description>
-
-    <dependencies>
-        <!-- 共通モジュール参照 -->
-        <dependency>
-            <groupId>com.example</groupId>
-            <artifactId>sample-project-common</artifactId>
-        </dependency>
-
-        <!-- groundTruth/web/pom.xml の他の依存関係をすべてコピー -->
-    </dependencies>
-
-    <build>
-        <!-- groundTruth/web/pom.xml のbuildセクションをコピー -->
-    </build>
-</project>
-```
-
-**実装のポイント**：
-- `groundTruth/web/pom.xml` から `<relativePath>` 要素以外をコピー
-- `<relativePath>` 要素を `../../groundTruth/parent/pom.xml` に置き換える
-- または、`<parent>` セクション全体を新しく書き直す
-
-### Step 3: application.properties 生成
-
-`groundTruth/web/src/main/resources/application.properties` をベースに、**Spring Security設定を追加**して `sourcecode/web/src/main/resources/application.properties` に生成します。
-
-**追加する設定**:
-
-groundTruthのapplication.propertiesをコピーした後、以下のセクションを追加します：
-
-```properties
-#### Spring Security設定（開発用） ####
-spring.security.user.name=admin
-spring.security.user.password=password
-```
-
-**挿入位置**: `#### ロケール設定 ####` セクションの後、`#### JDBC接続情報 ####` セクションの前
-
-**理由**:
-- Spring Securityがデフォルトで有効になっているため、固定クレデンシャルがないと毎回自動生成パスワードが変わる
-- 開発時の動作確認（Swagger UI、curl等）を容易にするため
-- Phase 1のシンプルな実装として固定クレデンシャルで十分
-
-### Step 4: ディレクトリ構造作成
-
-以下のディレクトリを作成します：
+Pythonの`jinja2`パッケージが必要です：
 
 ```bash
-mkdir -p sourcecode/web/src/main/java/com/example/web/api
-mkdir -p sourcecode/web/src/main/java/com/example/web/common/config
-mkdir -p sourcecode/web/src/main/resources
-mkdir -p sourcecode/web/src/test/java/com/example/web
+pip install jinja2
 ```
 
-### Step 5: App.java 生成
+### 基本実行（デフォルトパッケージ名: com.example.web）
 
-Spring Bootのメインクラス `App.java` を生成します。
-
-**ファイルパス**: `sourcecode/web/src/main/java/com/example/web/App.java`
-
-**内容**:
-
-```java
-package com.example.web;
-
-import org.springframework.boot.SpringApplication;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
-
-/**
- * メインクラス。
- *
- * @author sample
- *
- */
-@SpringBootApplication
-public class App {
-
-    /**
-     * メインメソッド。
-     *
-     * @param args 起動引数
-     */
-    public static void main(String[] args) {
-        SpringApplication.run(App.class, args);
-    }
-}
+```bash
+cd .claude/skills/scaffolding-skill/scripts
+python generate.py
 ```
 
-**実装のポイント**：
-- `@SpringBootApplication` アノテーションを付与
-- パッケージは `com.example.web`（固定）
-- シンプルな実装（MyBatis, Common等の設定は含めない）
-- Phase 1では最小限の実装
+### カスタムパッケージ名で実行
 
-### Step 6: SecurityConfig.java 生成
-
-Spring Securityの設定クラス `SecurityConfig.java` を生成します。
-
-**ファイルパス**: `sourcecode/web/src/main/java/com/example/web/common/config/SecurityConfig.java`
-
-**内容**:
-
-```java
-package com.example.web.common.config;
-
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.security.config.Customizer;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
-import org.springframework.security.web.SecurityFilterChain;
-
-/**
- * Spring Security設定（開発用）
- */
-@Configuration
-@EnableWebSecurity
-public class SecurityConfig {
-
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-            .csrf(csrf -> csrf.disable()) // CSRF無効化（開発用）
-            .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html").permitAll() // Swagger
-                .anyRequest().authenticated()
-            )
-            .httpBasic(Customizer.withDefaults()); // Basic認証有効化
-
-        return http.build();
-    }
-
-    @Bean
-    public UserDetailsService userDetailsService() {
-        UserDetails user = User.builder()
-            .username("admin")
-            .password(passwordEncoder().encode("password"))
-            .roles("USER")
-            .build();
-
-        return new InMemoryUserDetailsManager(user);
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-}
+```bash
+cd .claude/skills/scaffolding-skill/scripts
+python generate.py --package-name com.example.ai_agent.rest_api
 ```
 
-**実装のポイント**：
-- `@Configuration` と `@EnableWebSecurity` アノテーションを付与
-- CSRF保護を無効化（開発用、REST APIのため）
-- Basic認証を有効化（`admin` / `password`）
-- Swagger UIを認証なしでアクセス可能に
-- パスワードはBCryptでエンコード
+### すべてのオプション
 
-**理由**:
-- Spring Boot 3.x では、application.propertiesだけでは認証設定が不十分
-- POSTリクエストでCSRF保護が有効だと403エラーが発生する
-- 開発時の動作確認を容易にするため
+```bash
+python generate.py \
+  --package-name com.example.ai_agent.rest_api \
+  --group-id com.example \
+  --artifact-id sample-project-web \
+  --version 2.0.0 \
+  --base-dir ../../../sourcecode/web
+```
 
-### Step 7: 検証
+## 生成されるファイル
 
-生成したファイルが正しくコンパイルできることを確認します：
+```
+sourcecode/web/
+├── pom.xml
+├── src/
+│   ├── main/
+│   │   ├── java/{package_path}/
+│   │   │   ├── App.java
+│   │   │   ├── api/                    (空)
+│   │   │   └── common/config/
+│   │   │       └── SecurityConfig.java
+│   │   └── resources/
+│   │       └── application.properties
+│   └── test/
+│       └── java/{package_path}/        (空)
+```
+
+**例**: `--package-name com.example.ai_agent.rest_api` の場合
+- `src/main/java/com/example/ai_agent/rest_api/App.java`
+- `src/main/java/com/example/ai_agent/rest_api/common/config/SecurityConfig.java`
+
+## 生成されるファイルの内容
+
+### App.java
+- Spring Bootメインクラス
+- `@SpringBootApplication` アノテーション
+
+### SecurityConfig.java
+- Spring Security設定（開発用）
+- CSRF無効化
+- Basic認証（`admin` / `password`）
+- Swagger UI認証免除
+
+### pom.xml
+- 親POM参照（`../../groundTruth/parent/pom.xml`）
+- 共通モジュール依存
+- Spring Boot、MyBatis、PostgreSQL等の依存関係
+
+### application.properties
+- Spring Security設定（`admin` / `password`）
+- データベース接続情報
+- MyBatis設定
+- Swagger設定（パッケージスキャン対応）
+
+## 検証
+
+生成後、以下のコマンドで動作確認：
 
 ```bash
 cd sourcecode/web
 mvn compile
+mvn spring-boot:run
 ```
 
-**期待結果**：
-- `BUILD SUCCESS` が表示される
-- `target/classes/` ディレクトリが作成される
-- コンパイルエラーが発生しない
+認証テスト：
+```bash
+curl -u admin:password http://localhost:8081/actuator/health
+```
 
-**エラー時の対処**：
-- エラーメッセージを出力
-- pom.xmlの記述を確認
-- relativePath が正しく設定されているか確認
+## テンプレートファイル
 
-## 生成ルール
+テンプレートは `.claude/skills/scaffolding-skill/templates/` に配置：
 
-### pom.xml
-- **parent参照**: `<relativePath>../../groundTruth/parent/pom.xml</relativePath>`
-- **artifactId**: `sample-project-web`（固定）
-- **dependencies**: groundTruth/web/pom.xml と同じ内容をコピー
-- **build**: groundTruth/web/pom.xml と同じ内容をコピー
+- `App.java.template`
+- `SecurityConfig.java.template`
+- `pom.xml.template`
+- `application.properties.template`
 
-### application.properties
-- groundTruth/web/src/main/resources/application.properties をベースにコピー
-- **Spring Security設定を追加**（`spring.security.user.name=admin`, `spring.security.user.password=password`）
-- 挿入位置: ロケール設定の後、JDBC接続情報の前
-- プレースホルダー置換なし（Phase 1）
-- 将来的に Phase 2 でプレースホルダー化を検討
+Jinja2形式で、以下のプレースホルダーを使用：
 
-### ディレクトリ構造
-- `src/main/java/com/example/web/api/` - Controller層（空）
-- `src/main/java/com/example/web/common/config/` - 設定クラス（SecurityConfig.java含む）
-- `src/test/java/com/example/web/` - テストコード（空）
-
-### App.java
-- パッケージ: `com.example.web`
-- `@SpringBootApplication` アノテーション付き
-- シンプルな実装（Phase 1）
-
-### SecurityConfig.java
-- パッケージ: `com.example.web.common.config`
-- `@Configuration` と `@EnableWebSecurity` アノテーション付き
-- CSRF無効化（開発用）
-- Basic認証（`admin` / `password`）
-- Swagger UI認証免除
-
-## エラーハンドリング
-
-### groundTruthファイルが存在しない場合
-- エラーメッセージを出力
-- `groundTruth/parent/pom.xml`, `groundTruth/web/pom.xml`, `groundTruth/web/src/main/resources/application.properties` が存在することを確認
-
-### mvn compile が失敗した場合
-- エラーログを表示
-- 手動修正を促すメッセージを出力
-- よくあるエラー：
-  - relativePath が正しく設定されていない
-  - 依存関係の記述ミス
-
-### 既存ファイルがある場合
-- 上書きして良いか確認（またはスキップ）
-- べき等性を保つ（複数回実行しても同じ結果）
-
-## 参照ファイル
-
-1. `groundTruth/parent/pom.xml` - 親POM情報（groupId, artifactId, version）
-2. `groundTruth/web/pom.xml` - Web module構成（dependencies, build）
-3. `groundTruth/web/src/main/resources/application.properties` - 設定ファイル
-
-## 実装方針
-
-### Phase 1（今回）
-- テンプレート不使用
-- groundTruth/web/pom.xml の内容をほぼそのままコピー
-- `<relativePath>` だけを修正
-- application.properties はほぼそのままコピー + Spring Security設定を追加
-
-**理由**: テンプレート化すべき箇所が少ない（親POMのrelativePath、Spring Security設定のみ）
-
-### Phase 2（将来）
-- pom.xml.template 作成
-- application.properties.template 作成
-- Pythonスクリプトでプレースホルダー置換
+- `{{ package_name }}` - Javaパッケージ名（例: `com.example.web`）
+- `{{ package_name_path }}` - ファイルパス形式（例: `com/example/web`）
+- `{{ group_id }}` - Maven group ID
+- `{{ artifact_id }}` - Maven artifact ID
+- `{{ version }}` - プロジェクトバージョン
 
 ## 成功条件
 
 - [ ] `sourcecode/web/pom.xml` が生成される
 - [ ] pom.xml に `<relativePath>../../groundTruth/parent/pom.xml</relativePath>` が含まれる
-- [ ] `sourcecode/web/src/main/resources/application.properties` が生成される
-  - [ ] Spring Security設定（`spring.security.user.name`, `spring.security.user.password`）が含まれる
-- [ ] `sourcecode/web/src/main/java/com/example/web/App.java` が生成される
-- [ ] `sourcecode/web/src/main/java/com/example/web/common/config/SecurityConfig.java` が生成される
-- [ ] ディレクトリ構造が作成される
+- [ ] `App.java` が指定したパッケージに生成される
+- [ ] `SecurityConfig.java` が生成される
+- [ ] `application.properties` が生成される
 - [ ] `mvn compile` が成功する（BUILD SUCCESS）
-- [ ] `mvn spring-boot:run` が成功する（App.javaがMainクラスとして認識される）
-- [ ] `curl -u admin:password http://localhost:8081/api/xxx` で認証が通る
+- [ ] `mvn spring-boot:run` が成功する
+- [ ] `curl -u admin:password` で認証が通る
+
+## Phase 1 との違い
+
+| 項目 | Phase 1 | Phase 2 |
+|------|---------|---------|
+| テンプレート | SKILL.md内に埋め込み | 独立したファイル |
+| 生成ロジック | 手動実行 | Pythonスクリプト |
+| パッケージ名 | 固定（`com.example.web`） | カスタマイズ可能 |
+| コンテキスト消費 | 大（数百行） | 小（数十行） |
+| 保守性 | 低 | 高 |
+
+## トラブルシューティング
+
+### jinja2が見つからない
+
+```bash
+pip install jinja2
+```
+
+### 生成されたファイルがコンパイルエラー
+
+- パッケージ名が正しいか確認
+- `groundTruth/parent/pom.xml` が存在するか確認
+- `mvn clean compile` で再コンパイル
+
+### Spring Boot起動失敗
+
+- `App.java` が生成されているか確認
+- `SecurityConfig.java` が生成されているか確認

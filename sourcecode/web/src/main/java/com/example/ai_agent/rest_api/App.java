@@ -1,4 +1,4 @@
-package com.example.web;
+package com.example.ai_agent.rest_api;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
