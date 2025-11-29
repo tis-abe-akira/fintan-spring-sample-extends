@@ -1,0 +1,8 @@
+    /**
+     * {{ entity_name }}作成（ダミー）
+     */
+    @Operation(summary = "{{ entity_name }}作成", description = "新しい{{ entity_name }}を作成します（ダミー実装）")
+    @PostMapping
+    public ResponseEntity<Void> create(@RequestBody String request) {
+        return ResponseEntity.status(HttpStatus.CREATED).build();
+    }

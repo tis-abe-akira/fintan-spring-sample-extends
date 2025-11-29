@@ -1,0 +1,8 @@
+    /**
+     * {{ entity_name }}一覧取得（ダミー）
+     */
+    @Operation(summary = "{{ entity_name }}一覧取得", description = "{{ entity_name }}の一覧を取得します（ダミー実装）")
+    @GetMapping
+    public ResponseEntity<String> list() {
+        return ResponseEntity.ok("{\"message\": \"dummy list\", \"data\": []}");
+    }

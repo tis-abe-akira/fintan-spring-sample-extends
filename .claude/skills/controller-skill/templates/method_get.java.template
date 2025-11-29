@@ -1,0 +1,8 @@
+    /**
+     * {{ entity_name }}詳細取得（ダミー）
+     */
+    @Operation(summary = "{{ entity_name }}詳細取得", description = "{{ entity_name }}の詳細を取得します（ダミー実装）")
+    @GetMapping("/{id}")
+    public ResponseEntity<String> get(@PathVariable Long id) {
+        return ResponseEntity.ok("{\"message\": \"dummy detail\", \"id\": " + id + "}");
+    }

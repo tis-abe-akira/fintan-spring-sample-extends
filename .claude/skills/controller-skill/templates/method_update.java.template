@@ -1,0 +1,8 @@
+    /**
+     * {{ entity_name }}更新（ダミー）
+     */
+    @Operation(summary = "{{ entity_name }}更新", description = "{{ entity_name }}を更新します（ダミー実装）")
+    @PutMapping("/{id}")
+    public ResponseEntity<Void> update(@PathVariable Long id, @RequestBody String request) {
+        return ResponseEntity.ok().build();
+    }

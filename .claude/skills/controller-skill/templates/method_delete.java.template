@@ -1,0 +1,8 @@
+    /**
+     * {{ entity_name }}削除（ダミー）
+     */
+    @Operation(summary = "{{ entity_name }}削除", description = "{{ entity_name }}を削除します（ダミー実装）")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        return ResponseEntity.noContent().build();
+    }

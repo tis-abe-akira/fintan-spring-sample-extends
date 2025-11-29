@@ -1,0 +1,18 @@
+package {{ package_name }}.api.{{ domain }}.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+/**
+ * {{ entity_name }}のREST APIコントローラー（ダミー実装）
+ */
+@Tag(name = "{{ entity_name }}管理", description = "{{ entity_name }}管理API")
+@RestController
+@RequestMapping("/api/{{ entities_path }}")
+public class {{ entity_name }}Controller {
+
+{{ methods }}
+}
